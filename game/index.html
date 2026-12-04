@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vowel Vault — the word game where the vowels were stolen</title>
+<style>
+  :root {
+    --bg: #0d1220; --panel: #182238; --panel2: #1f2c49; --ink: #eef1f5;
+    --muted: #93a0b8; --gold: #e8b84b; --teal: #3ec6ae; --red: #e5534b;
+    --tile: #243354; --tile-edge: #33477a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 28px 16px 40px; gap: 18px; }
+  .screen { display: none; width: min(880px, 96vw); flex-direction: column; align-items: center; gap: 18px; }
+  .screen.on { display: flex; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 64px; margin: 6px 0 0;
+    color: var(--gold); letter-spacing: 2px; text-align: center; }
+  .tag { color: var(--muted); font-size: 19px; text-align: center; margin: 0; }
+  .tag b { color: var(--ink); }
+  .card { background: var(--panel); border: 1px solid var(--tile-edge); border-radius: 16px;
+    padding: 20px 26px; width: 100%; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; letter-spacing: 2px; color: var(--teal); }
+  .card p, .card li { color: var(--ink); font-size: 16.5px; line-height: 1.5; }
+  .card ul { margin: 6px 0; padding-left: 20px; }
+  .btn { background: var(--gold); color: #191204; border: 0; border-radius: 12px;
+    font-size: 21px; font-weight: 700; padding: 14px 42px; cursor: pointer; letter-spacing: 1px; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: var(--panel2); color: var(--ink); border: 1px solid var(--tile-edge); }
+  .hud { display: flex; gap: 14px; width: 100%; justify-content: space-between; align-items: stretch; }
+  .stat { background: var(--panel); border: 1px solid var(--tile-edge); border-radius: 12px;
+    padding: 8px 18px; text-align: center; min-width: 108px; }
+  .stat .k { font-size: 12px; letter-spacing: 2px; color: var(--muted); }
+  .stat .v { font-size: 26px; font-weight: 700; }
+  .stat .v.gold { color: var(--gold); }
+  #timerwrap { width: 100%; height: 14px; background: var(--panel); border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--tile-edge); }
+  #timerbar { height: 100%; width: 100%; background: var(--teal); transition: width .1s linear; }
+  #timerbar.low { background: var(--red); }
+  .clue { text-align: center; }
+  .clue .cat { display: inline-block; background: var(--panel2); border: 1px solid var(--tile-edge);
+    color: var(--gold); border-radius: 999px; padding: 3px 14px; font-size: 14px; letter-spacing: 2px; }
+  .clue .txt { font-size: 22px; margin-top: 10px; }
+  .vault { color: var(--gold); font-weight: 700; letter-spacing: 1px; min-height: 22px; text-align: center; }
+  #word { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 8px 0 2px; }
+  .tile { width: 62px; height: 76px; border-radius: 12px; background: var(--tile);
+    border: 2px solid var(--tile-edge); display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: 800; font-family: Georgia, serif; }
+  .tile.slot { background: #101828; border-style: dashed; color: var(--gold); }
+  .tile.slot.active { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,184,75,.35); animation: pulse 1s infinite; }
+  .tile.slot.filled { background: #14342c; border-style: solid; border-color: var(--teal); color: var(--teal); }
+  .tile.shake { animation: shake .3s; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(232,184,75,.12); } }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  #bank { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .key { width: 66px; height: 66px; border-radius: 12px; border: 2px solid var(--tile-edge);
+    background: var(--panel2); color: var(--ink); font-size: 30px; font-weight: 800; cursor: pointer;
+    font-family: Georgia, serif; }
+  .key:hover { border-color: var(--gold); color: var(--gold); }
+  .key.decoy { color: var(--muted); }
+  .msg { min-height: 26px; font-size: 18px; color: var(--gold); text-align: center; }
+  .grade { font-size: 92px; font-weight: 800; color: var(--gold); font-family: Georgia, serif; line-height: 1; }
+  .recap { columns: 2; column-gap: 34px; width: 100%; }
+  .recap div { break-inside: avoid; font-size: 16.5px; padding: 3px 0; color: var(--muted); }
+  .recap b { color: var(--ink); letter-spacing: 1px; }
+  .recap .missed b { color: var(--red); }
+  .final { font-size: 30px; }
+  .final b { color: var(--gold); }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="scr-title" class="screen on">
+    <h1>VOWEL VAULT</h1>
+    <p class="tag">A thief stole every vowel in the dictionary.<br><b>You have 10 words to win them back.</b></p>
+    <div class="card">
+      <h2>HOW TO PLAY</h2>
+      <ul>
+        <li><b>The wordplay:</b> every word is shown as its bare consonant skeleton — <b>_PP__</b> — with a category and a clue. The vowels are yours to restore.</li>
+        <li><b>Play:</b> click the vowel tiles (or press <b>A E I O U Y</b>) to fill the glowing slot. Y counts as a vowel when it sings like one (<i>gravit_</i>). A wrong vowel costs <b>1 second</b> and breaks your streak.</li>
+        <li><b>Score:</b> faster solves and longer streaks pay more. Every 3rd word is a <b>VAULT word</b>: double points — but a decoy consonant tile sneaks into the bank, and clicking it costs <b>2 seconds</b>.</li>
+        <li><b>Run out of time</b> and the word is revealed and lost. 10 words, then your grade: S, A, B, C or D.</li>
+      </ul>
+    </div>
+    <button class="btn" id="btn-start">CRACK THE VAULT</button>
+    <p class="tag" id="best-line"></p>
+  </section>
+
+  <section id="scr-play" class="screen">
+    <div class="hud">
+      <div class="stat"><div class="k">WORD</div><div class="v" id="hud-round">1 / 10</div></div>
+      <div class="stat"><div class="k">SCORE</div><div class="v gold" id="hud-score">0</div></div>
+      <div class="stat"><div class="k">STREAK</div><div class="v" id="hud-streak">×1.0</div></div>
+      <div class="stat"><div class="k">TIME</div><div class="v" id="hud-time">0s</div></div>
+    </div>
+    <div id="timerwrap"><div id="timerbar"></div></div>
+    <div class="clue"><span class="cat" id="clue-cat">FOOD</span><div class="txt" id="clue-txt"></div></div>
+    <div class="vault" id="vault-line"></div>
+    <div id="word"></div>
+    <div id="bank"></div>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section id="scr-end" class="screen">
+    <div class="grade" id="end-grade">S</div>
+    <p class="final">Final score <b id="end-score">0</b> · best streak <b id="end-streak">0</b></p>
+    <div class="card"><h2>THE WORDS</h2><div class="recap" id="end-recap"></div></div>
+    <button class="btn" id="btn-again">PLAY AGAIN</button>
+  </section>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
